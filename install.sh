@@ -542,7 +542,26 @@ phase_verify() {
   fi
   ok "All verification checks passed"
 }
-phase_done_banner()    { log "done_banner (stub)"; }
+phase_done_banner() {
+  banner "Caelestia installation complete"
+  cat <<BANNER
+
+${C_GREEN}${C_BOLD}Done!${C_RESET} Next steps:
+
+  1. ${C_BOLD}Reboot${C_RESET} the machine:
+       sudo reboot
+
+  2. At the display manager login screen, click the session selector
+     (gear icon, usually) and choose ${C_BOLD}Hyprland${C_RESET}.
+
+  3. Log in. The Caelestia shell will autostart.
+
+  ${C_DIM}Logs: ${LOG_FILE}${C_RESET}
+  ${C_DIM}Configs: \$XDG_CONFIG_HOME (~/.config), symlinked into ${CAELESTIA_HOME}${C_RESET}
+  ${C_DIM}Re-run safely: bash install.sh   (sentinels skip completed phases)${C_RESET}
+
+BANNER
+}
 
 main() {
   parse_args "$@"
