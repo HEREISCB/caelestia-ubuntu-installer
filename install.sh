@@ -480,7 +480,68 @@ phase_caelestia_dots() {
 
   ok "caelestia-dots configs linked"
 }
-phase_verify()         { log "verify (stub)"; }
+phase_verify() {
+  local failures=0
+
+  log "Verifying Hyprland..."
+  if command -v Hyprland >/dev/null 2>&1; then
+    ok "Hyprland on PATH: $(Hyprland --version 2>&1 | head -1)"
+  else
+    err "Hyprland not on PATH"
+    failures=$(( failures + 1 ))
+  fi
+  if [[ -f /usr/share/wayland-sessions/hyprland.desktop ]] || \
+     [[ -f /usr/share/wayland-sessions/Hyprland.desktop ]]; then
+    ok "Hyprland Wayland session file present"
+  else
+    err "No /usr/share/wayland-sessions/*yprland.desktop found"
+    failures=$(( failures + 1 ))
+  fi
+
+  log "Verifying Quickshell..."
+  if command -v quickshell >/dev/null 2>&1; then
+    ok "Quickshell on PATH: $(quickshell --version 2>&1 | head -1 || echo installed)"
+  else
+    err "quickshell not on PATH"
+    failures=$(( failures + 1 ))
+  fi
+
+  log "Verifying caelestia-cli..."
+  if command -v caelestia >/dev/null 2>&1; then
+    ok "caelestia on PATH"
+  else
+    warn "caelestia not on PATH (may need shell restart for pipx ensurepath)"
+  fi
+
+  log "Verifying fonts..."
+  if fc-list 2>/dev/null | grep -qi 'material symbols'; then
+    ok "Material Symbols font visible"
+  else
+    err "Material Symbols font NOT visible to fc-list"
+    failures=$(( failures + 1 ))
+  fi
+
+  log "Verifying configs..."
+  if [[ -L "${HOME}/.config/quickshell/caelestia" ]] && \
+     [[ -e "${HOME}/.config/quickshell/caelestia" ]]; then
+    ok "Caelestia shell config symlinked"
+  else
+    err "Caelestia shell config missing or broken: ${HOME}/.config/quickshell/caelestia"
+    failures=$(( failures + 1 ))
+  fi
+  if [[ -L "${HOME}/.config/hypr" ]] && [[ -e "${HOME}/.config/hypr" ]]; then
+    ok "Hyprland config symlinked"
+  else
+    err "Hyprland config missing or broken: ${HOME}/.config/hypr"
+    failures=$(( failures + 1 ))
+  fi
+
+  if (( failures > 0 )); then
+    err "${failures} verification check(s) failed"
+    return 1
+  fi
+  ok "All verification checks passed"
+}
 phase_done_banner()    { log "done_banner (stub)"; }
 
 main() {
