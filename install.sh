@@ -120,15 +120,88 @@ retry() {
   return 1
 }
 
-phase_smoketest() {
-  log "Hello from phase_smoketest. CACHE_DIR=${CACHE_DIR}"
+print_help() {
+  cat <<'HELP'
+caelestia-ubuntu-installer — one-command Caelestia Hyprland desktop setup
+
+USAGE:
+    bash install.sh [FLAGS]
+
+FLAGS:
+    --yes              Skip the pre-install confirmation prompt
+    --skip-optional    Skip cosmetic configs (foot, btop, fish prompt)
+    --verbose          Show full subcommand output
+    --force            Ignore phase sentinels; re-run every phase
+    -h, --help         Show this help and exit
+
+The installer is idempotent. If it fails mid-way, fix the issue and re-run —
+completed phases are skipped via sentinels in ~/.cache/caelestia-installer/.
+
+Log file: ~/caelestia-install.log
+HELP
 }
 
+# shellcheck disable=SC2034  # OPT_SKIP_OPTIONAL consumed by phase_caelestia_dots
+parse_args() {
+  while (( $# > 0 )); do
+    case "$1" in
+      --yes)           OPT_YES=1 ;;
+      --skip-optional) OPT_SKIP_OPTIONAL=1 ;;
+      --verbose)       OPT_VERBOSE=1; set -x ;;
+      --force)         OPT_FORCE=1 ;;
+      -h|--help)       print_help; exit 0 ;;
+      *)
+        err "Unknown flag: $1"
+        print_help >&2
+        exit 2
+        ;;
+    esac
+    shift
+  done
+}
+
+confirm() {
+  if (( OPT_YES == 1 )); then
+    return 0
+  fi
+  printf '\n%sThis will install Hyprland, build Quickshell from source, and write configs to ~/.config.%s\n' "${C_BOLD}" "${C_RESET}"
+  printf 'Logs go to %s. Estimated time: 10-25 minutes.\n\n' "${LOG_FILE}"
+  read -r -p "Continue? [y/N] " ans
+  case "${ans}" in
+    [yY]|[yY][eE][sS]) return 0 ;;
+    *) err "Aborted by user."; exit 1 ;;
+  esac
+}
+
+phase_preflight()      { log "preflight (stub)"; }
+phase_apt_base()       { log "apt_base (stub)"; }
+phase_hyprland()       { log "hyprland (stub)"; }
+phase_quickshell()     { log "quickshell (stub)"; }
+phase_cava()           { log "cava (stub)"; }
+phase_fonts()          { log "fonts (stub)"; }
+phase_caelestia_cli()  { log "caelestia_cli (stub)"; }
+phase_app2unit()       { log "app2unit (stub)"; }
+phase_caelestia_dots() { log "caelestia_dots (stub)"; }
+phase_verify()         { log "verify (stub)"; }
+phase_done_banner()    { log "done_banner (stub)"; }
+
 main() {
+  parse_args "$@"
   setup_logging
   banner "caelestia-ubuntu-installer v${SCRIPT_VERSION}"
-  run_phase smoketest
-  ok "Dispatcher works."
+  confirm
+
+  run_phase preflight
+  run_phase apt_base
+  run_phase hyprland
+  run_phase quickshell
+  run_phase cava
+  run_phase fonts
+  run_phase caelestia_cli
+  run_phase app2unit
+  run_phase caelestia_dots
+  run_phase verify
+  run_phase done_banner
 }
 
 main "$@"
