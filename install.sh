@@ -173,7 +173,57 @@ confirm() {
   esac
 }
 
-phase_preflight()      { log "preflight (stub)"; }
+phase_preflight() {
+  log "Checking Ubuntu version..."
+  if [[ ! -r /etc/os-release ]]; then
+    err "/etc/os-release missing — cannot identify distro"
+    return 1
+  fi
+  # shellcheck disable=SC1091
+  source /etc/os-release
+  if [[ "${ID:-}" != "ubuntu" ]]; then
+    err "This installer supports Ubuntu only (detected: ${ID:-unknown})"
+    return 1
+  fi
+  if [[ "${VERSION_ID:-}" != "26.04" ]]; then
+    err "This installer supports Ubuntu 26.04 LTS only (detected: ${VERSION_ID:-unknown})"
+    err "For other versions, see README troubleshooting."
+    return 1
+  fi
+  ok "Ubuntu 26.04 confirmed"
+
+  log "Checking architecture..."
+  local arch
+  arch="$(uname -m)"
+  if [[ "${arch}" != "x86_64" ]]; then
+    err "Only x86_64 supported (detected: ${arch})"
+    return 1
+  fi
+  ok "x86_64 confirmed"
+
+  log "Checking free disk space in \$HOME (need ≥10 GB)..."
+  local free_gb
+  free_gb=$(df -BG --output=avail "${HOME}" | tail -1 | tr -dc '0-9')
+  if (( free_gb < 10 )); then
+    err "Only ${free_gb} GB free in ${HOME}; need at least 10 GB"
+    return 1
+  fi
+  ok "Disk space OK (${free_gb} GB free)"
+
+  log "Checking sudo..."
+  if ! sudo -n true 2>/dev/null; then
+    log "Caching sudo credentials (you may be prompted)..."
+    sudo -v
+  fi
+  ok "Sudo OK"
+
+  log "Checking internet..."
+  if ! retry curl -fsSL --max-time 10 -o /dev/null https://github.com; then
+    err "Cannot reach github.com — check network"
+    return 1
+  fi
+  ok "Internet OK"
+}
 phase_apt_base()       { log "apt_base (stub)"; }
 phase_hyprland()       { log "hyprland (stub)"; }
 phase_quickshell()     { log "quickshell (stub)"; }
