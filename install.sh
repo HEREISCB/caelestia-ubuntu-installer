@@ -401,7 +401,27 @@ phase_caelestia_cli() {
   fi
   ok "caelestia-cli installed: $(caelestia --version 2>&1 | head -1 || echo 'installed')"
 }
-phase_app2unit()       { log "app2unit (stub)"; }
+phase_app2unit() {
+  local bin_dir="${HOME}/.local/bin"
+  local target="${bin_dir}/app2unit"
+  mkdir -p "${bin_dir}"
+
+  if [[ -x "${target}" ]]; then
+    log "app2unit already installed at ${target}"
+    return 0
+  fi
+
+  log "Downloading app2unit..."
+  retry curl -fsSL -o "${target}" \
+    "https://raw.githubusercontent.com/Vladimir-csp/app2unit/main/app2unit"
+  chmod +x "${target}"
+
+  if [[ ! -x "${target}" ]]; then
+    err "app2unit did not become executable at ${target}"
+    return 1
+  fi
+  ok "app2unit installed at ${target}"
+}
 phase_caelestia_dots() { log "caelestia_dots (stub)"; }
 phase_verify()         { log "verify (stub)"; }
 phase_done_banner()    { log "done_banner (stub)"; }
