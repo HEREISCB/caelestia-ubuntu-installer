@@ -72,7 +72,7 @@ on_error() {
 }
 trap on_error ERR
 
-phase_done() {
+is_phase_done() {
   local name="$1"
   [[ -f "${CACHE_DIR}/${name}.done" ]]
 }
@@ -87,7 +87,7 @@ run_phase() {
   local name="$1"
   local fn="phase_${name}"
 
-  if phase_done "${name}" && [[ "${OPT_FORCE}" -eq 0 ]]; then
+  if is_phase_done "${name}" && [[ "${OPT_FORCE}" -eq 0 ]]; then
     log "Skipping phase '${name}' (already complete; use --force to re-run)"
     return 0
   fi
