@@ -336,7 +336,47 @@ phase_cava() {
 
   ok "cava built from source"
 }
-phase_fonts()          { log "fonts (stub)"; }
+phase_fonts() {
+  local fonts_dir="${HOME}/.local/share/fonts"
+  mkdir -p "${fonts_dir}"
+
+  # Material Symbols — variable font from Google
+  if ! fc-list 2>/dev/null | grep -qi 'material symbols'; then
+    log "Downloading Material Symbols (variable font)..."
+    retry curl -fsSL -o "${fonts_dir}/MaterialSymbolsRounded.ttf" \
+      "https://github.com/google/material-design-icons/raw/master/variablefont/MaterialSymbolsRounded%5BFILL%2CGRAD%2Copsz%2Cwght%5D.ttf"
+  else
+    log "Material Symbols already installed"
+  fi
+
+  # CaskaydiaCove Nerd Font
+  if ! fc-list 2>/dev/null | grep -qi 'caskaydiacove'; then
+    log "Downloading CaskaydiaCove Nerd Font..."
+    local tmpzip
+    tmpzip="$(mktemp -t caskaydia-XXXX.zip)"
+    retry curl -fsSL -o "${tmpzip}" \
+      "https://github.com/ryanoasis/nerd-fonts/releases/latest/download/CascadiaCode.zip"
+    unzip -o -q "${tmpzip}" -d "${fonts_dir}/CascadiaCode" \
+      'CaskaydiaCoveNerdFont-*.ttf' 'CaskaydiaCoveNerdFontMono-*.ttf' || \
+      unzip -o -q "${tmpzip}" -d "${fonts_dir}/CascadiaCode"
+    rm -f "${tmpzip}"
+  else
+    log "CaskaydiaCove Nerd Font already installed"
+  fi
+
+  log "Rebuilding font cache..."
+  fc-cache -f "${fonts_dir}"
+
+  if ! fc-list 2>/dev/null | grep -qi 'material symbols'; then
+    err "Material Symbols not visible to fc-list after install"
+    return 1
+  fi
+  if ! fc-list 2>/dev/null | grep -qi 'caskaydiacove'; then
+    err "CaskaydiaCove not visible to fc-list after install"
+    return 1
+  fi
+  ok "Fonts installed and cached"
+}
 phase_caelestia_cli()  { log "caelestia_cli (stub)"; }
 phase_app2unit()       { log "app2unit (stub)"; }
 phase_caelestia_dots() { log "caelestia_dots (stub)"; }
