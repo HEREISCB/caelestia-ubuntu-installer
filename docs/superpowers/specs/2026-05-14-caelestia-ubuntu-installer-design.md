@@ -1,7 +1,7 @@
 # Caelestia Ubuntu Installer — Design
 
 **Date:** 2026-05-14
-**Author:** Ashwin Chordiya (HEREISCB)
+**Author:** Chaitanya (HEREISCB)
 **Repo (planned):** `HEREISCB/caelestia-ubuntu-installer` (public)
 
 ## Goal

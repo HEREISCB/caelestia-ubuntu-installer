@@ -16,7 +16,7 @@
 - Phase functions cannot be unit-tested on Windows (they touch apt, sudo, /usr) — the integration test is the VirtualBox VM run after the script is published
 - Each task ends with a commit so the work is incrementally inspectable
 
-**No AI attribution in commits, README, or LICENSE.** Author = Ashwin Chordiya (HEREISCB).
+**No AI attribution in commits, README, or LICENSE.** Author = Chaitanya (HEREISCB).
 
 ---
 
@@ -26,7 +26,7 @@
 caelestia-ubuntu-installer/   (will become HEREISCB/caelestia-ubuntu-installer)
 ├── install.sh                # ~450-550 line bash script, single file
 ├── README.md                 # curl one-liner, what it does, caveats, troubleshooting
-├── LICENSE                   # MIT, copyright Ashwin Chordiya 2026
+├── LICENSE                   # MIT, copyright Chaitanya 2026
 ├── .gitignore                # *.log, .cache/
 └── docs/superpowers/         # existing spec + plan, kept in repo for reference
     ├── specs/2026-05-14-caelestia-ubuntu-installer-design.md
@@ -61,7 +61,7 @@ Create `f:\shell\LICENSE`:
 ```
 MIT License
 
-Copyright (c) 2026 Ashwin Chordiya
+Copyright (c) 2026 Chaitanya
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
