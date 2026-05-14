@@ -224,7 +224,37 @@ phase_preflight() {
   fi
   ok "Internet OK"
 }
-phase_apt_base()       { log "apt_base (stub)"; }
+phase_apt_base() {
+  log "Updating apt index..."
+  retry sudo apt-get update -y
+
+  log "Installing base dependencies (this may take a few minutes)..."
+  # Single apt-get install so we only pay one dependency-resolution cost
+  local pkgs=(
+    # Build toolchain
+    build-essential cmake ninja-build git pkg-config
+
+    # Qt6 (Quickshell)
+    qt6-base-dev qt6-declarative-dev qt6-svg-dev qt6-wayland-dev
+    qt6-shadertools-dev qt6-tools-dev
+
+    # Wayland + portal
+    wayland-protocols libwayland-dev xdg-desktop-portal xdg-desktop-portal-gtk
+
+    # Shell utilities used by Caelestia
+    fish brightnessctl ddcutil network-manager lm-sensors swappy
+    libqalculate-dev qalc bash
+
+    # Audio (cava, aubio, pipewire)
+    libpipewire-0.3-dev pipewire wireplumber pipewire-pulse libaubio-dev
+
+    # Misc runtime
+    curl wget jq fontconfig pipx unzip
+  )
+  retry sudo apt-get install -y "${pkgs[@]}"
+
+  ok "Base deps installed"
+}
 phase_hyprland()       { log "hyprland (stub)"; }
 phase_quickshell()     { log "quickshell (stub)"; }
 phase_cava()           { log "cava (stub)"; }
