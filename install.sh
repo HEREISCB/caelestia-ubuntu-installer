@@ -305,7 +305,37 @@ phase_quickshell() {
 
   ok "Quickshell installed: $(quickshell --version 2>&1 | head -1 || echo 'version check failed but binary present')"
 }
-phase_cava()           { log "cava (stub)"; }
+phase_cava() {
+  log "Trying cava from apt..."
+  if sudo apt-get install -y cava 2>/dev/null; then
+    ok "cava installed from apt"
+    return 0
+  fi
+
+  warn "cava not in apt; building from source..."
+  local repo_dir="${SRC_DIR}/cava"
+  mkdir -p "${SRC_DIR}"
+
+  if [[ -d "${repo_dir}/.git" ]]; then
+    git -C "${repo_dir}" fetch --depth=1 origin
+    git -C "${repo_dir}" reset --hard origin/HEAD
+  else
+    retry git clone --depth=1 https://github.com/karlstav/cava "${repo_dir}"
+  fi
+
+  retry sudo apt-get install -y libfftw3-dev libasound2-dev libncursesw5-dev \
+    libpulse-dev libtool autoconf automake
+
+  (
+    cd "${repo_dir}"
+    ./autogen.sh
+    ./configure
+    make -j"$(nproc)"
+    sudo make install
+  )
+
+  ok "cava built from source"
+}
 phase_fonts()          { log "fonts (stub)"; }
 phase_caelestia_cli()  { log "caelestia_cli (stub)"; }
 phase_app2unit()       { log "app2unit (stub)"; }
