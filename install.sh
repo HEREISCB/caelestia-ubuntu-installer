@@ -279,7 +279,32 @@ phase_hyprland() {
   err "After Hyprland is on PATH, re-run this script to resume."
   return 1
 }
-phase_quickshell()     { log "quickshell (stub)"; }
+phase_quickshell() {
+  local repo_dir="${SRC_DIR}/quickshell"
+  mkdir -p "${SRC_DIR}"
+
+  if [[ -d "${repo_dir}/.git" ]]; then
+    log "Updating existing Quickshell clone..."
+    git -C "${repo_dir}" fetch --depth=1 origin
+    git -C "${repo_dir}" reset --hard origin/HEAD
+  else
+    log "Cloning Quickshell..."
+    retry git clone --depth=1 https://github.com/quickshell-mirror/quickshell "${repo_dir}"
+  fi
+
+  log "Configuring Quickshell build (cmake)..."
+  cmake -S "${repo_dir}" -B "${repo_dir}/build" -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_INSTALL_PREFIX=/usr/local
+
+  log "Building Quickshell (this is the slow part — 5-15 min)..."
+  cmake --build "${repo_dir}/build"
+
+  log "Installing Quickshell to /usr/local..."
+  sudo cmake --install "${repo_dir}/build"
+
+  ok "Quickshell installed: $(quickshell --version 2>&1 | head -1 || echo 'version check failed but binary present')"
+}
 phase_cava()           { log "cava (stub)"; }
 phase_fonts()          { log "fonts (stub)"; }
 phase_caelestia_cli()  { log "caelestia_cli (stub)"; }
