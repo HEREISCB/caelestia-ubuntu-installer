@@ -377,7 +377,30 @@ phase_fonts() {
   fi
   ok "Fonts installed and cached"
 }
-phase_caelestia_cli()  { log "caelestia_cli (stub)"; }
+phase_caelestia_cli() {
+  log "Ensuring pipx is on PATH..."
+  if ! command -v pipx >/dev/null 2>&1; then
+    err "pipx not found — apt_base should have installed it. Try --force."
+    return 1
+  fi
+  # pipx's user bin dir; add to current session PATH so the post-install check works
+  pipx ensurepath >/dev/null 2>&1 || true
+  export PATH="${HOME}/.local/bin:${PATH}"
+
+  log "Installing caelestia-cli via pipx..."
+  if pipx list 2>/dev/null | grep -q 'caelestia'; then
+    log "caelestia-cli already installed via pipx; upgrading..."
+    pipx upgrade caelestia || pipx reinstall caelestia
+  else
+    retry pipx install "git+https://github.com/caelestia-dots/cli"
+  fi
+
+  if ! command -v caelestia >/dev/null 2>&1; then
+    err "caelestia command not on PATH after pipx install"
+    return 1
+  fi
+  ok "caelestia-cli installed: $(caelestia --version 2>&1 | head -1 || echo 'installed')"
+}
 phase_app2unit()       { log "app2unit (stub)"; }
 phase_caelestia_dots() { log "caelestia_dots (stub)"; }
 phase_verify()         { log "verify (stub)"; }
