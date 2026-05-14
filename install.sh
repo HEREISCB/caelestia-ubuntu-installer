@@ -422,7 +422,64 @@ phase_app2unit() {
   fi
   ok "app2unit installed at ${target}"
 }
-phase_caelestia_dots() { log "caelestia_dots (stub)"; }
+# symlink_config SRC_PATH DEST_PATH
+# Backs up an existing DEST (not already pointing to SRC) to <DEST>-backup-<timestamp>.
+symlink_config() {
+  local src="$1"
+  local dest="$2"
+  if [[ ! -e "${src}" ]]; then
+    warn "Source missing, skipping symlink: ${src}"
+    return 0
+  fi
+  if [[ -L "${dest}" ]]; then
+    local current
+    current="$(readlink -f "${dest}")"
+    if [[ "${current}" == "$(readlink -f "${src}")" ]]; then
+      log "Already linked: ${dest} → ${src}"
+      return 0
+    fi
+  fi
+  if [[ -e "${dest}" ]]; then
+    local backup
+    backup="${dest}-backup-$(date +%Y%m%d-%H%M%S)"
+    log "Backing up existing ${dest} → ${backup}"
+    mv "${dest}" "${backup}"
+  fi
+  mkdir -p "$(dirname "${dest}")"
+  ln -s "${src}" "${dest}"
+  log "Linked: ${dest} → ${src}"
+}
+
+phase_caelestia_dots() {
+  if [[ -d "${CAELESTIA_HOME}/.git" ]]; then
+    log "Updating existing caelestia-dots clone..."
+    git -C "${CAELESTIA_HOME}" fetch --recurse-submodules origin
+    git -C "${CAELESTIA_HOME}" reset --hard origin/HEAD
+    git -C "${CAELESTIA_HOME}" submodule update --init --recursive
+  else
+    log "Cloning caelestia-dots/caelestia (with submodules)..."
+    retry git clone --recurse-submodules \
+      https://github.com/caelestia-dots/caelestia "${CAELESTIA_HOME}"
+  fi
+
+  log "Symlinking core configs (shell + hyprland)..."
+  symlink_config "${CAELESTIA_HOME}/shell"    "${HOME}/.config/quickshell/caelestia"
+  symlink_config "${CAELESTIA_HOME}/hypr"     "${HOME}/.config/hypr"
+
+  if (( OPT_SKIP_OPTIONAL == 0 )); then
+    log "Symlinking optional configs (foot, btop, fish, fastfetch)..."
+    # Each is best-effort — upstream may rename/move things
+    for sub in foot btop fish fastfetch; do
+      if [[ -d "${CAELESTIA_HOME}/${sub}" ]]; then
+        symlink_config "${CAELESTIA_HOME}/${sub}" "${HOME}/.config/${sub}"
+      fi
+    done
+  else
+    log "Skipping optional configs (--skip-optional)"
+  fi
+
+  ok "caelestia-dots configs linked"
+}
 phase_verify()         { log "verify (stub)"; }
 phase_done_banner()    { log "done_banner (stub)"; }
 
