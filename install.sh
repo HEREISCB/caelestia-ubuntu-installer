@@ -72,11 +72,63 @@ on_error() {
 }
 trap on_error ERR
 
+phase_done() {
+  local name="$1"
+  [[ -f "${CACHE_DIR}/${name}.done" ]]
+}
+
+mark_done() {
+  local name="$1"
+  mkdir -p "${CACHE_DIR}"
+  touch "${CACHE_DIR}/${name}.done"
+}
+
+run_phase() {
+  local name="$1"
+  local fn="phase_${name}"
+
+  if phase_done "${name}" && [[ "${OPT_FORCE}" -eq 0 ]]; then
+    log "Skipping phase '${name}' (already complete; use --force to re-run)"
+    return 0
+  fi
+
+  CURRENT_PHASE="${name}"
+  banner "Phase: ${name}"
+  "${fn}"
+  mark_done "${name}"
+  ok "Phase '${name}' complete"
+  CURRENT_PHASE="(none)"
+}
+
+# retry CMD ARGS... — runs CMD with backoff up to 3 attempts (2s, 4s, 8s)
+retry() {
+  local attempt=1
+  local max=3
+  local delay=2
+  while (( attempt <= max )); do
+    if "$@"; then
+      return 0
+    fi
+    if (( attempt < max )); then
+      warn "Command failed (attempt ${attempt}/${max}): $* — retrying in ${delay}s"
+      sleep "${delay}"
+      delay=$(( delay * 2 ))
+    fi
+    attempt=$(( attempt + 1 ))
+  done
+  err "Command failed after ${max} attempts: $*"
+  return 1
+}
+
+phase_smoketest() {
+  log "Hello from phase_smoketest. CACHE_DIR=${CACHE_DIR}"
+}
+
 main() {
   setup_logging
   banner "caelestia-ubuntu-installer v${SCRIPT_VERSION}"
-  log "Skeleton + logging works. Phases not yet implemented."
-  ok "Smoke test complete."
+  run_phase smoketest
+  ok "Dispatcher works."
 }
 
 main "$@"
