@@ -255,7 +255,30 @@ phase_apt_base() {
 
   ok "Base deps installed"
 }
-phase_hyprland()       { log "hyprland (stub)"; }
+phase_hyprland() {
+  log "Trying to install Hyprland from Ubuntu repos..."
+  if sudo apt-get install -y hyprland 2>/dev/null; then
+    ok "Hyprland installed from Ubuntu repos"
+    return 0
+  fi
+
+  warn "Hyprland not in Ubuntu repos; trying PPA cppiber/hyprland..."
+  if ! command -v add-apt-repository >/dev/null 2>&1; then
+    retry sudo apt-get install -y software-properties-common
+  fi
+  if sudo add-apt-repository -y ppa:cppiber/hyprland 2>&1; then
+    retry sudo apt-get update -y
+    if sudo apt-get install -y hyprland; then
+      ok "Hyprland installed from cppiber PPA"
+      return 0
+    fi
+  fi
+
+  err "Neither apt nor the cppiber PPA provided a Hyprland package for Ubuntu 26.04."
+  err "Manual install required — see README section 'Manual Hyprland install'."
+  err "After Hyprland is on PATH, re-run this script to resume."
+  return 1
+}
 phase_quickshell()     { log "quickshell (stub)"; }
 phase_cava()           { log "cava (stub)"; }
 phase_fonts()          { log "fonts (stub)"; }
